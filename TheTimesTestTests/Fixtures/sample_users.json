@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "badge_counts": { "bronze": 9255, "silver": 9202, "gold": 877 },
+      "account_id": 11683,
+      "is_employee": false,
+      "reputation": 1454978,
+      "user_id": 22656,
+      "location": "Reading, United Kingdom",
+      "link": "https://stackoverflow.com/users/22656/jon-skeet",
+      "profile_image": "https://www.gravatar.com/avatar/6d8ebb117e8d83d74ea95fbdd0f87e13?s=256&d=identicon&r=PG",
+      "display_name": "Jon Skeet"
+    },
+    {
+      "badge_counts": { "bronze": 1, "silver": 2, "gold": 3 },
+      "account_id": 42,
+      "is_employee": false,
+      "reputation": 1000,
+      "user_id": 99,
+      "link": "https://stackoverflow.com/users/99/anon",
+      "display_name": "Anon"
+    }
+  ]
+}
