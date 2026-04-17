@@ -7,7 +7,7 @@
 
 import Foundation
 
-nonisolated struct UserCellModel: Hashable, Sendable {
+struct UserCellModel: Hashable, Sendable {
     let userID: Int
     let displayName: String
     let reputationText: String

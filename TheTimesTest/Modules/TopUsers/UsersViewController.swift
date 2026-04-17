@@ -7,14 +7,10 @@
 
 import UIKit
 
-// Section identifiers used by the diffable data source must be Hashable & Sendable.
-// Make the conformance explicitly nonisolated to avoid main-actor isolation diagnostics.
 enum Section {
     case main
 }
 
-//nonisolated extension Section: Hashable, Equatable {}
-//nonisolated extension Section: Sendable {}
 
 final class UsersViewController: UIViewController {
 

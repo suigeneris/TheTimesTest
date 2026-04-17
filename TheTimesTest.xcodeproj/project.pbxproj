@@ -40,17 +40,6 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
-		F179C6512F9041F400E42220 /* Exceptions for "TheTimesTest" folder in "Copy Bundle Resources" phase from "TheTimesTest" target */ = {
-			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
-			buildPhase = F179C6142F90403A00E42220 /* Resources */;
-			membershipExceptions = (
-				App/SceneDelegate.swift,
-				Models/User.swift,
-				Networking/APIClient.swift,
-				Networking/Endpoint.swift,
-				Persistence/FollowStore.swift,
-			);
-		};
 /* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -58,7 +47,6 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				F16227232F909E7600E229B9 /* Exceptions for "TheTimesTest" folder in "TheTimesTest" target */,
-				F179C6512F9041F400E42220 /* Exceptions for "TheTimesTest" folder in "Copy Bundle Resources" phase from "TheTimesTest" target */,
 			);
 			path = TheTimesTest;
 			sourceTree = "<group>";
