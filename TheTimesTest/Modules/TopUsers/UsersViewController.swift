@@ -11,7 +11,6 @@ enum Section {
     case main
 }
 
-
 final class UsersViewController: UIViewController {
 
     private let viewModel: UsersViewModel
@@ -26,8 +25,23 @@ final class UsersViewController: UIViewController {
         return t
     }()
 
+    private lazy var searchController: UISearchController = {
+        let s = UISearchController(searchResultsController: nil)
+        s.obscuresBackgroundDuringPresentation = false
+        s.searchResultsUpdater = self
+        s.searchBar.placeholder = "Search"
+        s.searchBar.delegate = self
+        if #available(iOS 16.0, *) {
+            s.scopeBarActivation = .onSearchActivation
+        } else {
+            s.automaticallyShowsScopeBar = true
+        }
+        s.searchBar.scopeButtonTitles = ["All", "Followed", "Unfollowed"]
+        return s
+    }()
+
     private lazy var dataSource: UITableViewDiffableDataSource<Section, UserCellModel> = {
-        UITableViewDiffableDataSource<Section, UserCellModel>(tableView: tableView) { [weak self] tv, indexPath, model in
+        let ds = UITableViewDiffableDataSource<Section, UserCellModel>(tableView: tableView) { [weak self] tv, indexPath, model in
             guard let self,
                   let cell = tv.dequeueReusableCell(withIdentifier: UserCell.reuseID, for: indexPath) as? UserCell
             else { return UITableViewCell() }
@@ -35,6 +49,8 @@ final class UsersViewController: UIViewController {
             cell.onFollowTapped = { [weak self] id in self?.viewModel.toggleFollow(userID: id) }
             return cell
         }
+        ds.defaultRowAnimation = .fade
+        return ds
     }()
 
     private let loadingIndicator = UIActivityIndicatorView(style: .large)
@@ -59,6 +75,11 @@ final class UsersViewController: UIViewController {
     }
 
     private func setupViews() {
+        navigationItem.searchController = searchController
+        if #available(iOS 16.0, *) {
+            navigationItem.preferredSearchBarPlacement = .stacked
+        }
+
         [tableView, emptyStateView, loadingIndicator].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview($0)
@@ -109,9 +130,7 @@ final class UsersViewController: UIViewController {
 
     private func applySnapshot(_ models: [UserCellModel]) {
         let current = dataSource.snapshot()
-        let existing = current.sectionIdentifiers.contains(Section.main)
-            ? current.itemIdentifiers(inSection: Section.main)
-            : []
+        let existing = current.sectionIdentifiers.contains(Section.main) ? current.itemIdentifiers(inSection: Section.main) : []
         let sameIdentifiers = existing == models
 
         var snapshot = NSDiffableDataSourceSnapshot<Section, UserCellModel>()
@@ -127,3 +146,16 @@ final class UsersViewController: UIViewController {
     }
 }
 
+extension UsersViewController: UISearchResultsUpdating {
+    func updateSearchResults(for searchController: UISearchController) {
+        let text = searchController.searchBar.text ?? ""
+        let scope = searchController.searchBar.selectedScopeButtonIndex
+        viewModel.applySearch(query: text, followFilter: UsersViewModel.FollowFilter(rawValue: scope) ?? .all)
+    }
+}
+
+extension UsersViewController: UISearchBarDelegate {
+    func searchBar(_ searchBar: UISearchBar, selectedScopeButtonIndexDidChange selectedScope: Int) {
+        updateSearchResults(for: searchController)
+    }
+}

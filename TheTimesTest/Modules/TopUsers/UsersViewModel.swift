@@ -17,9 +17,17 @@ final class UsersViewModel {
         case error(String)
     }
 
+    enum FollowFilter: Int {
+        case all
+        case followed
+        case unfollowed
+    }
+
     private let apiClient: UsersAPIClient
     private let followStore: FollowStoring
-    private var models: [UserCellModel] = []
+    private var allModels: [UserCellModel] = []
+    private var searchText: String = ""
+    private var filter: FollowFilter = .all
 
     var onStateChange: ((State) -> Void)?
 
@@ -28,14 +36,13 @@ final class UsersViewModel {
         self.followStore = followStore
     }
 
-
     func load() async {
         emit(.loading)
         do {
             let users = try await apiClient.fetchTopUsers()
             let followed = followStore.followedIDs()
-            models = users.map { UserCellModel(user: $0, isFollowed: followed.contains($0.userID)) }
-            emit(.loaded(models))
+            allModels = users.map { UserCellModel(user: $0, isFollowed: followed.contains($0.userID)) }
+            emitLoaded()
         } catch let error as APIError {
             emit(.error(Self.message(for: error)))
         } catch {
@@ -44,14 +51,40 @@ final class UsersViewModel {
     }
 
     func toggleFollow(userID: Int) {
-        guard let index = models.firstIndex(where: { $0.userID == userID }) else { return }
-        models[index].isFollowed.toggle()
-        followStore.setFollowed(models[index].isFollowed, id: userID)
-        emit(.loaded(models))
+        guard let index = allModels.firstIndex(where: { $0.userID == userID }) else { return }
+        allModels[index].isFollowed.toggle()
+        followStore.setFollowed(allModels[index].isFollowed, id: userID)
+        emitLoaded()
+    }
+
+    func applySearch(query: String, followFilter: FollowFilter) {
+        self.searchText = query
+        self.filter = followFilter
+        emitLoaded()
+    }
+
+    private func visibleModels() -> [UserCellModel] {
+        allModels.filter { matchesSearch($0) && matchesFilter($0) }
+    }
+
+    private func matchesSearch(_ m: UserCellModel) -> Bool {
+        searchText.isEmpty || m.displayName.range(of: searchText, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
+
+    private func matchesFilter(_ m: UserCellModel) -> Bool {
+        switch filter {
+        case .all: return true
+        case .followed: return m.isFollowed
+        case .unfollowed: return !m.isFollowed
+        }
     }
 
     private func emit(_ state: State) {
         onStateChange?(state)
+    }
+
+    private func emitLoaded() {
+        emit(.loaded(visibleModels()))
     }
 
     static func message(for error: APIError) -> String {

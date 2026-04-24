@@ -25,12 +25,24 @@ final class UsersViewModelTests: XCTestCase {
 
     private func sampleUsers() -> [User] {
         [
-            User(userID: 1, displayName: "Alice", reputation: 100,
-                 location: nil, profileImage: nil,
+            User(userID: 1,
+                 displayName: "Alice",
+                 reputation: 100,
+                 location: nil,
+                 profileImage: nil,
                  link: URL(string: "https://s.com/1")!),
-            User(userID: 2, displayName: "Bob", reputation: 50,
-                 location: nil, profileImage: nil,
-                 link: URL(string: "https://s.com/2")!)
+            User(userID: 2,
+                 displayName: "Bob",
+                 reputation: 50,
+                 location: nil,
+                 profileImage: nil,
+                 link: URL(string: "https://s.com/2")!),
+            User(userID: 3,
+                 displayName: "Jonathan",
+                 reputation: 600,
+                 location: nil,
+                 profileImage: nil,
+                 link: URL(string: "https://s.com/3")!)
         ]
     }
 
@@ -46,8 +58,8 @@ final class UsersViewModelTests: XCTestCase {
         XCTAssertEqual(captured.count, 2)
         XCTAssertEqual(captured.first, .loading)
         guard case let .loaded(models) = captured.last else { return XCTFail("expected loaded") }
-        XCTAssertEqual(models.map(\.userID), [1, 2])
-        XCTAssertEqual(models.map(\.isFollowed), [false, true])
+        XCTAssertEqual(models.map(\.userID), [1, 2, 3])
+        XCTAssertEqual(models.map(\.isFollowed), [false, true, false])
     }
 
     func test_load_emptyArray_publishesLoadedEmpty() async {
@@ -106,5 +118,55 @@ final class UsersViewModelTests: XCTestCase {
         sut.toggleFollow(userID: 1)
         sut.toggleFollow(userID: 1)
         XCTAssertTrue(store.followedIDs().isEmpty)
+    }
+
+    func test_applySearch_substringMatch_returnsOnlyMatching() async {
+        api.result = .success(sampleUsers())
+        await sut.load()
+        var latest: UsersViewModel.State?
+        sut.onStateChange = { latest = $0 }
+        sut.applySearch(query: "J", followFilter: .all)
+
+        guard case let .loaded(models) = latest else { return XCTFail("expected loaded") }
+        XCTAssertTrue(models[0].displayName == "Jonathan")
+    }
+
+    func test_applyFollowFilter_followed_returnsOnlyFollowed() async {
+        api.result = .success(sampleUsers())
+        store.setFollowed(true, id: 2)
+
+        var latest: UsersViewModel.State?
+        sut.onStateChange = { latest = $0 }
+        await sut.load()
+        sut.applySearch(query: "", followFilter: .followed)
+
+        guard case let .loaded(models) = latest else { return XCTFail("expected loaded") }
+        XCTAssertTrue(models.count == 1)
+    }
+
+    func test_searchAndFollowFilter_areComposedWithAnd() async {
+        api.result = .success(sampleUsers())
+        store.setFollowed(true, id: 3)
+
+        var latest: UsersViewModel.State?
+        sut.onStateChange = { latest = $0 }
+        await sut.load()
+        sut.applySearch(query: "J", followFilter: .followed)
+
+        guard case let .loaded(models) = latest else { return XCTFail("expected loaded") }
+        XCTAssertTrue(models.count == 1)
+    }
+
+    func test_applySearch_clearingQuery_restoresFullList() async {
+        api.result = .success(sampleUsers())
+        await sut.load()
+        sut.applySearch(query: "J", followFilter: .all)
+
+        var latest: UsersViewModel.State?
+        sut.onStateChange = { latest = $0 }
+        sut.applySearch(query: "", followFilter: .all)
+
+        guard case let .loaded(models) = latest else { return XCTFail("expected loaded") }
+        XCTAssertEqual(models.map(\.userID), [1, 2, 3])
     }
 }
