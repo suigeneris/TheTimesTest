@@ -35,7 +35,8 @@ final class UsersViewModelTests: XCTestCase {
     }
 
     func test_load_success_publishesLoadedWithMergedFollowState() async {
-        api.result = .success(sampleUsers())
+        let page = Page(items: sampleUsers(), hasMore: false)
+        api.result = .success(page)
         store.setFollowed(true, id: 2)
 
         var captured: [UsersViewModel.State] = []
@@ -45,17 +46,19 @@ final class UsersViewModelTests: XCTestCase {
 
         XCTAssertEqual(captured.count, 2)
         XCTAssertEqual(captured.first, .loading)
-        guard case let .loaded(models) = captured.last else { return XCTFail("expected loaded") }
+        guard case let .loaded(models, _) = captured.last else { return XCTFail("expected loaded") }
         XCTAssertEqual(models.map(\.userID), [1, 2])
         XCTAssertEqual(models.map(\.isFollowed), [false, true])
     }
 
     func test_load_emptyArray_publishesLoadedEmpty() async {
-        api.result = .success([])
+        let page = Page(items: [User](), hasMore: false)
+
+        api.result = .success(page)
         var last: UsersViewModel.State?
         sut.onStateChange = { last = $0 }
         await sut.load()
-        guard case let .loaded(models) = last else { return XCTFail("expected loaded") }
+        guard case let .loaded(models, _) = last else { return XCTFail("expected loaded") }
         XCTAssertTrue(models.isEmpty)
     }
 
@@ -87,7 +90,8 @@ final class UsersViewModelTests: XCTestCase {
     }
 
     func test_toggleFollow_flipsStateAndPersists() async {
-        api.result = .success(sampleUsers())
+        let page = Page(items: sampleUsers(), hasMore: false)
+        api.result = .success(page)
         await sut.load()
 
         var latest: UsersViewModel.State?
@@ -95,13 +99,14 @@ final class UsersViewModelTests: XCTestCase {
 
         sut.toggleFollow(userID: 1)
 
-        guard case let .loaded(models) = latest else { return XCTFail("expected loaded") }
+        guard case let .loaded(models, _) = latest else { return XCTFail("expected loaded") }
         XCTAssertEqual(models.first(where: { $0.userID == 1 })?.isFollowed, true)
         XCTAssertEqual(store.followedIDs(), [1])
     }
 
     func test_toggleFollow_twice_returnsToUnfollowed() async {
-        api.result = .success(sampleUsers())
+        let page = Page(items: sampleUsers(), hasMore: false)
+        api.result = .success(page)
         await sut.load()
         sut.toggleFollow(userID: 1)
         sut.toggleFollow(userID: 1)

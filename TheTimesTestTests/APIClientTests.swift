@@ -29,41 +29,41 @@ final class APIClientTests: XCTestCase {
 
     func test_fetchTopUsers_decodesValidResponse() async throws {
         let data = try fixture("sample_users")
-        await URLProtocolStub.stub = .init(
+        URLProtocolStub.stub = .init(
             data: data,
-            response: HTTPURLResponse(url: Endpoint.topUsers.url, statusCode: 200, httpVersion: nil, headerFields: nil),
+            response: HTTPURLResponse(url: Endpoint.topUsers().url, statusCode: 200, httpVersion: nil, headerFields: nil),
             error: nil
         )
-        let users = try await sut.fetchTopUsers()
+        let users = try await sut.fetchTopUsers(page: 1, pageSize: 20).items
         XCTAssertEqual(users.count, 2)
         XCTAssertEqual(users.first?.displayName, "Jon Skeet")
     }
 
     func test_fetchTopUsers_mapsURLErrorToOffline() async {
         URLProtocolStub.stub = .init(data: nil, response: nil, error: URLError(.notConnectedToInternet))
-        await assertThrows(APIError.offline) { _ = try await self.sut.fetchTopUsers() }
+        await assertThrows(APIError.offline) { _ = try await self.sut.fetchTopUsers(page: 1, pageSize: 20) }
     }
 
     func test_fetchTopUsers_maps500ToServer() async {
-        await URLProtocolStub.stub = .init(
+        URLProtocolStub.stub = .init(
             data: Data(),
-            response: HTTPURLResponse(url: Endpoint.topUsers.url, statusCode: 500, httpVersion: nil, headerFields: nil),
+            response: HTTPURLResponse(url: Endpoint.topUsers().url, statusCode: 500, httpVersion: nil, headerFields: nil),
             error: nil
         )
-        await assertThrows(APIError.server(statusCode: 500)) { _ = try await self.sut.fetchTopUsers() }
+        await assertThrows(APIError.server(statusCode: 500)) { _ = try await self.sut.fetchTopUsers(page: 1, pageSize: 20) }
     }
 
     func test_fetchTopUsers_mapsMalformedJSONToDecoding() async {
-        await URLProtocolStub.stub = .init(
+        URLProtocolStub.stub = .init(
             data: Data("{not json".utf8),
-            response: HTTPURLResponse(url: Endpoint.topUsers.url, statusCode: 200, httpVersion: nil, headerFields: nil),
+            response: HTTPURLResponse(url: Endpoint.topUsers().url, statusCode: 200, httpVersion: nil, headerFields: nil),
             error: nil
         )
-        await assertThrows(APIError.decoding) { _ = try await self.sut.fetchTopUsers() }
+        await assertThrows(APIError.decoding) { _ = try await self.sut.fetchTopUsers(page: 1, pageSize: 20) }
     }
 
     func test_fetchTopUsers_buildsCorrectURL() throws {
-        let url = Endpoint.topUsers.url
+        let url = Endpoint.topUsers().url
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)!
         let items = Dictionary(uniqueKeysWithValues: components.queryItems!.map { ($0.name, $0.value) })
         XCTAssertEqual(items["page"], "1")

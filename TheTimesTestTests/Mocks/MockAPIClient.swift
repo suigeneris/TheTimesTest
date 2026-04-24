@@ -9,11 +9,11 @@ import Foundation
 @testable import TheTimesTest
 
 final class MockAPIClient: UsersAPIClient {
-    var result: Result<[User], Error> = .success([])
+
+    var result: Result<Page<User>, Error> = .success(Page(items: [], hasMore: false))
     private(set) var callCount = 0
 
-
-    func fetchTopUsers() async throws -> [User] {
+    func fetchTopUsers(page: Int, pageSize: Int) async throws -> Page<User> {
         callCount += 1
         return try result.get()
     }

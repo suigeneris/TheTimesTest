@@ -10,6 +10,12 @@ import Foundation
 
 struct UsersResponse: Decodable, Equatable {
     let items: [User]
+    let hasMore: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case items
+        case hasMore = "has_more"
+    }
 }
 
 struct User: Decodable, Equatable, Hashable {

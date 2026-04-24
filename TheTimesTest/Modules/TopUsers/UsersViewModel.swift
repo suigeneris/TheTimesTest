@@ -13,13 +13,16 @@ final class UsersViewModel {
 
     enum State: Equatable {
         case loading
-        case loaded([UserCellModel])
+        case loaded([UserCellModel], loadMoreError: String? = nil)
         case error(String)
     }
 
     private let apiClient: UsersAPIClient
     private let followStore: FollowStoring
-    private var models: [UserCellModel] = []
+    private var allModels: [UserCellModel] = []
+    private var currentPage: Int = 0
+    private var hasMore: Bool = true
+    private var isLoadingNextPage: Bool = false
 
     var onStateChange: ((State) -> Void)?
 
@@ -28,26 +31,56 @@ final class UsersViewModel {
         self.followStore = followStore
     }
 
-
     func load() async {
         emit(.loading)
+        currentPage = 0
+        hasMore = true
+        allModels = []
+        await fetchPage(currentPage + 1, appending: false)
+    }
+
+    func loadNextPage() async {
+        guard !isLoadingNextPage, hasMore else { return }
+        await fetchPage(currentPage + 1, appending: true)
+    }
+
+    private func fetchPage(_ page: Int, appending: Bool) async {
+        isLoadingNextPage = true
+        defer { isLoadingNextPage = false }
+
         do {
-            let users = try await apiClient.fetchTopUsers()
+            let result = try await apiClient.fetchTopUsers(page: page, pageSize: 20)
             let followed = followStore.followedIDs()
-            models = users.map { UserCellModel(user: $0, isFollowed: followed.contains($0.userID)) }
-            emit(.loaded(models))
+            let mapped = result.items.map { UserCellModel(user: $0, isFollowed: followed.contains($0.userID)) }
+
+            if appending {
+                allModels.append(contentsOf: mapped)
+            } else {
+                allModels = mapped
+            }
+            currentPage = page
+            hasMore = result.hasMore
+            emit(.loaded(allModels))
         } catch let error as APIError {
-            emit(.error(Self.message(for: error)))
-        } catch {
-            emit(.error(Self.message(for: .unknown)))
-        }
+             if appending {
+                 emit(.loaded(allModels, loadMoreError: Self.message(for: error)))
+             } else {
+                 emit(.error(Self.message(for: error)))
+             }
+         } catch {
+             if appending {
+                 emit(.loaded(allModels, loadMoreError: Self.message(for: .unknown)))
+             } else {
+                 emit(.error(Self.message(for: .unknown)))
+             }
+         }
     }
 
     func toggleFollow(userID: Int) {
-        guard let index = models.firstIndex(where: { $0.userID == userID }) else { return }
-        models[index].isFollowed.toggle()
-        followStore.setFollowed(models[index].isFollowed, id: userID)
-        emit(.loaded(models))
+        guard let index = allModels.firstIndex(where: { $0.userID == userID }) else { return }
+        allModels[index].isFollowed.toggle()
+        followStore.setFollowed(allModels[index].isFollowed, id: userID)
+        emit(.loaded(allModels))
     }
 
     private func emit(_ state: State) {
@@ -63,4 +96,3 @@ final class UsersViewModel {
         }
     }
 }
-

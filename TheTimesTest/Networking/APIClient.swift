@@ -8,8 +8,13 @@
 
 import Foundation
 
+struct Page<Item> {
+    let items: [Item]
+    let hasMore: Bool
+}
+
 protocol UsersAPIClient {
-    func fetchTopUsers() async throws -> [User]
+    func fetchTopUsers(page: Int, pageSize: Int) async throws -> Page<User>
 }
 
 final class LiveAPIClient: UsersAPIClient {
@@ -21,8 +26,8 @@ final class LiveAPIClient: UsersAPIClient {
         self.decoder = decoder
     }
 
-    func fetchTopUsers() async throws -> [User] {
-        let request = URLRequest(url: Endpoint.topUsers.url)
+    func fetchTopUsers(page: Int, pageSize: Int) async throws -> Page<User> {
+        let request = URLRequest(url: Endpoint.topUsers(page: page, pageSize: pageSize).url)
         let data: Data
         let response: URLResponse
 
@@ -47,7 +52,8 @@ final class LiveAPIClient: UsersAPIClient {
         }
 
         do {
-            return try decoder.decode(UsersResponse.self, from: data).items
+            let response = try decoder.decode(UsersResponse.self, from: data)
+            return Page(items: response.items, hasMore: response.hasMore)
         } catch {
             throw APIError.decoding
         }

@@ -23,6 +23,7 @@ final class UsersViewController: UIViewController {
         t.register(UserCell.self, forCellReuseIdentifier: UserCell.reuseID)
         t.rowHeight = 72
         t.separatorInset = UIEdgeInsets(top: 0, left: 76, bottom: 0, right: 0)
+        t.delegate = self
         return t
     }()
 
@@ -88,7 +89,7 @@ final class UsersViewController: UIViewController {
             emptyStateView.isHidden = true
             tableView.isHidden = false
             loadingIndicator.startAnimating()
-        case .loaded(let models):
+        case .loaded(let models, _):
             loadingIndicator.stopAnimating()
             if models.isEmpty {
                 tableView.isHidden = true
@@ -127,3 +128,10 @@ final class UsersViewController: UIViewController {
     }
 }
 
+extension UsersViewController: UITableViewDelegate {
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        let lastIndex = dataSource.snapshot().numberOfItems(inSection: .main) - 1
+        guard indexPath.row == lastIndex else { return }
+        Task { await viewModel.loadNextPage() }
+    }
+}
